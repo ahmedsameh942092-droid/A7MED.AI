@@ -29,6 +29,7 @@
     #auth-screen h1 { margin: 0 0 8px; font-size: 2rem; background: linear-gradient(90deg, #fff, #c4b5fd, #93c5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     #auth-screen .subtitle { margin: 0 0 26px; color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
     #google-login-btn { width: 100%; padding: 14px 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.22); background: #ffffff; color: #111827; font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
+    #popup-login-btn { width: 100%; margin-top: 10px; padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,0.08); color: var(--text); font-size: 0.88rem; cursor: pointer; }
     .features { display: flex; justify-content: center; gap: 14px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--muted); }
     #auth-status { margin-top: 14px; font-size: 0.84rem; min-height: 20px; color: #fca5a5; word-break: break-word; }
     #app-screen { display: none; width: 100%; height: 100%; padding: 14px; gap: 14px; position: relative; z-index: 1; }
@@ -61,6 +62,7 @@
     <h1>A7MED.AI</h1>
     <p class="subtitle">مساعدك الذكي السريع بواجهة عصرية — سجّل دخولك لحفظ كل محادثاتك تلقائياً.</p>
     <button id="google-login-btn">المتابعة باستخدام Google</button>
+    <button id="popup-login-btn" type="button">تجربة الدخول بنافذة منبثقة (Popup)</button>
     <div id="auth-status"></div>
     <div class="features">
       <span>⚡ ردود فورية</span>
@@ -91,7 +93,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence,
+      signInWithRedirect, signInWithPopup, getRedirectResult, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import {
       getFirestore, collection, doc, addDoc, setDoc, getDocs, query, orderBy, serverTimestamp
@@ -127,19 +130,56 @@
     let currentChatId = null;
     let history = [];
 
-    getRedirectResult(auth).catch((err) => {
-      authStatus.style.color = "#fca5a5";
-      authStatus.textContent = "تعذر الدخول: " + (err.code || err.message);
-    });
+    function showAppForUser(user) {
+      currentUser = user;
+      authScreen.style.display = "none";
+      appScreen.style.display = "flex";
+      userEmailEl.textContent = user.email || user.displayName || "";
+    }
+
+    async function initAuth() {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+      } catch (err) {
+        authStatus.style.color = "#fca5a5";
+        authStatus.textContent = "تحذير التخزين: " + (err.code || err.message);
+      }
+
+      try {
+        const res = await getRedirectResult(auth);
+        if (res?.user) {
+          showAppForUser(res.user);
+        }
+      } catch (err) {
+        authStatus.style.color = "#fca5a5";
+        authStatus.textContent = "تعذر الدخول: " + (err.code || err.message);
+      }
+    }
+
+    initAuth();
 
     document.getElementById("google-login-btn").onclick = async () => {
       authStatus.style.color = "#c7d4ff";
       authStatus.textContent = "جاري التحويل إلى Google...";
       try {
+        await setPersistence(auth, browserLocalPersistence);
         await signInWithRedirect(auth, provider);
       } catch (err) {
         authStatus.style.color = "#fca5a5";
         authStatus.textContent = "تعذر الدخول: " + (err.code || err.message);
+      }
+    };
+
+    document.getElementById("popup-login-btn").onclick = async () => {
+      authStatus.style.color = "#c7d4ff";
+      authStatus.textContent = "جاري فتح نافذة Google...";
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        const res = await signInWithPopup(auth, provider);
+        if (res?.user) showAppForUser(res.user);
+      } catch (err) {
+        authStatus.style.color = "#fca5a5";
+        authStatus.textContent = "فشل Popup: " + (err.code || err.message);
       }
     };
 
@@ -148,16 +188,19 @@
     document.getElementById("mobile-new-chat").onclick = startNewChat;
 
     onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
       if (!user) {
+        currentUser = null;
         authScreen.style.display = "block";
         appScreen.style.display = "none";
         return;
       }
-      authScreen.style.display = "none";
-      appScreen.style.display = "flex";
-      userEmailEl.textContent = user.email || user.displayName || "";
-      await loadChats();
+      showAppForUser(user);
+      try {
+        await loadChats();
+      } catch (err) {
+        authStatus.style.color = "#fca5a5";
+        authStatus.textContent = "تم الدخول لكن تعذر تحميل المحادثات: " + (err.code || err.message);
+      }
     });
 
     function startNewChat() {
