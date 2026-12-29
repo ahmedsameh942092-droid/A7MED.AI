@@ -83,7 +83,6 @@ const app = initializeApp({
   appId: "1:27448427045:web:1fb382f6ad2af99a08f5cc"
 });
 const GEMINI_API_KEY = "AQ.Ab8RN6JixJYPF2Mc7mV8xxjPn5YMJ0T4YTm09mHU5uI58AnxVg";
-const GEMINI_MODEL = "gemini-2.5-flash";
 
 const auth = getAuth(app), db = getFirestore(app), provider = new GoogleAuthProvider();
 const $ = id => document.getElementById(id);
@@ -190,14 +189,25 @@ async function filePart(f) {
   return { inline_data: { mime_type: f.type, data } };
 }
 async function askGemini(contents) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-    body: JSON.stringify({ contents })
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || "فشل الطلب");
-  return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "مفيش رد.";
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  let lastErr = "فشل الطلب";
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents })
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "مفيش رد.";
+    }
+    lastErr = `${model}: ${data.error?.message || res.status}`;
+    if (res.status !== 404) break;
+  }
+  throw new Error(lastErr);
 }
 $("form").onsubmit = async e => {
   e.preventDefault();
@@ -210,19 +220,36 @@ $("form").onsubmit = async e => {
   try {
     const parts = [{ text: text || "اشرح الملف ده" }];
     if (f) parts.push(await filePart(f));
-    if (!chatId) chatId = (await addDoc(chatsCol(), { title: shown.slice(0, 32), updatedAt: serverTimestamp() })).id;
-    const id = chatId, past = history;
-    const msgs = collection(chatsCol(), id, "messages");
+
     $("prompt").value = ""; $("file").value = ""; $("fileName").textContent = "";
     bubble("user", shown);
     wait = bubble("assistant", "جاري التفكير...");
-    await addDoc(msgs, { role: "user", text: shown, createdAt: serverTimestamp() });
-    const reply = await askGemini([...past, { role: "user", parts }]);
+
+    let id = chatId;
+    let msgs = null;
+    try {
+      if (!id) {
+        const chatDoc = await addDoc(chatsCol(), { title: shown.slice(0, 32), updatedAt: serverTimestamp() });
+        id = chatDoc.id;
+        chatId = id;
+      }
+      msgs = collection(chatsCol(), id, "messages");
+      await addDoc(msgs, { role: "user", text: shown, createdAt: serverTimestamp() });
+    } catch (dbErr) {
+      wait.textContent = "تحذير Firestore: " + (dbErr.code || dbErr.message);
+    }
+
+    const reply = await askGemini([...history, { role: "user", parts }]);
     wait.textContent = reply;
-    past.push({ role: "user", parts }, { role: "model", parts: [{ text: reply }] });
-    await addDoc(msgs, { role: "assistant", text: reply, createdAt: serverTimestamp() });
-    await setDoc(doc(chatsCol(), id), { updatedAt: serverTimestamp() }, { merge: true });
-    await loadChats();
+    history.push({ role: "user", parts }, { role: "model", parts: [{ text: reply }] });
+
+    if (msgs && id) {
+      try {
+        await addDoc(msgs, { role: "assistant", text: reply, createdAt: serverTimestamp() });
+        await setDoc(doc(chatsCol(), id), { updatedAt: serverTimestamp() }, { merge: true });
+        await loadChats();
+      } catch (_) {}
+    }
   } catch (err) {
     (wait || bubble("assistant", "")).textContent = "خطأ: " + err.message;
   } finally {
