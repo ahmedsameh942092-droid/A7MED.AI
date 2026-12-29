@@ -1,308 +1,234 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A7MED.AI</title>
-  <style>
-    :root {
-      --bg: #050814;
-      --glass: rgba(255, 255, 255, 0.06);
-      --glass-strong: rgba(255, 255, 255, 0.1);
-      --border: rgba(255, 255, 255, 0.14);
-      --text: #f5f7ff;
-      --muted: #9aa5c4;
-      --accent: #6c8cff;
-      --accent-2: #a855f7;
-    }
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-    body { margin: 0; height: 100vh; background: var(--bg); color: var(--text); display: flex; overflow: hidden; position: relative; }
-    .bg-orb { position: fixed; border-radius: 50%; filter: blur(90px); opacity: 0.45; pointer-events: none; z-index: 0; animation: float 12s ease-in-out infinite alternate; }
-    .orb-1 { width: 420px; height: 420px; background: #4f46e5; top: -120px; right: -100px; }
-    .orb-2 { width: 380px; height: 380px; background: #9333ea; bottom: -120px; left: -100px; animation-delay: -4s; }
-    .orb-3 { width: 260px; height: 260px; background: #0ea5e9; bottom: 20%; right: 25%; opacity: 0.25; animation-delay: -8s; }
-    @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(35px, -25px) scale(1.08); } }
-    .glass { position: relative; z-index: 1; background: var(--glass); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid var(--border); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); }
-    #auth-screen { margin: auto; padding: 44px 36px; border-radius: 28px; text-align: center; width: min(92vw, 430px); background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03)); border: 1px solid rgba(255,255,255,0.16); }
-    .brand-logo { width: 68px; height: 68px; margin: 0 auto 18px; border-radius: 20px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; font-size: 28px; font-weight: 800; color: #fff; box-shadow: 0 12px 30px rgba(108, 140, 255, 0.45); }
-    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(108, 140, 255, 0.14); border: 1px solid rgba(108, 140, 255, 0.35); color: #c7d4ff; font-size: 0.78rem; margin-bottom: 14px; }
-    #auth-screen h1 { margin: 0 0 8px; font-size: 2rem; background: linear-gradient(90deg, #fff, #c4b5fd, #93c5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    #auth-screen .subtitle { margin: 0 0 26px; color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
-    #google-login-btn { width: 100%; padding: 14px 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.22); background: #ffffff; color: #111827; font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
-    #popup-login-btn { width: 100%; margin-top: 10px; padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,0.08); color: var(--text); font-size: 0.88rem; cursor: pointer; }
-    .features { display: flex; justify-content: center; gap: 14px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--muted); }
-    #auth-status { margin-top: 14px; font-size: 0.84rem; min-height: 20px; color: #fca5a5; word-break: break-word; }
-    #app-screen { display: none; width: 100%; height: 100%; padding: 14px; gap: 14px; position: relative; z-index: 1; }
-    aside { width: 265px; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .chat-item { padding: 10px 12px; border-radius: 12px; background: transparent; border: 1px solid transparent; color: var(--text); text-align: right; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chat-item.active, .chat-item:hover { background: var(--glass-strong); border-color: var(--border); }
-    main { flex: 1; border-radius: 22px; display: flex; flex-direction: column; overflow: hidden; }
-    header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-    .msg { max-width: 78%; padding: 12px 16px; border-radius: 16px; line-height: 1.65; white-space: pre-wrap; }
-    .msg.user { align-self: flex-start; background: linear-gradient(135deg, rgba(108,140,255,0.32), rgba(168,85,247,0.22)); border: 1px solid rgba(108, 140, 255, 0.45); }
-    .msg.assistant { align-self: flex-end; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); }
-    form { padding: 14px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
-    input { flex: 1; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.3); color: var(--text); outline: none; }
-    button { padding: 11px 16px; border-radius: 12px; border: 1px solid var(--border); background: linear-gradient(135deg, var(--accent), #4f46e5); color: #fff; font-weight: 600; cursor: pointer; }
-    button.secondary { background: rgba(255, 255, 255, 0.08); }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    @media (max-width: 760px) { aside { display: none; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A7MED.AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Cairo,sans-serif}
+body{height:100dvh;overflow:hidden;color:#eaf2ff;background:linear-gradient(rgba(2,8,30,.55),rgba(2,8,30,.82)),url(bg.png) center/cover,#020818}
+.logo{font:900 1.5rem Orbitron,sans-serif;direction:ltr;color:#dce6f7;text-shadow:0 0 18px #1e90ff}
+.logo b{font:inherit;color:#1e90ff}
+.logo.big{font-size:3rem}
+.sub{font:600 .65rem Orbitron,sans-serif;letter-spacing:3px;color:#22d3ee;direction:ltr}
+button{cursor:pointer;color:inherit;font-size:.95rem;background:rgba(10,28,70,.65);border:1px solid rgba(70,140,255,.3);border-radius:16px;padding:10px 16px;backdrop-filter:blur(10px)}
+button:disabled{opacity:.5}
+#auth{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#auth button{width:min(100%,340px);border-radius:999px;padding:14px}
+#status{color:#fca5a5;min-height:24px}
+#app{display:none;height:100%;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(2,8,30,.75);border-bottom:1px solid rgba(70,140,255,.3);text-align:center}
+aside{position:fixed;z-index:5;top:0;bottom:0;right:0;width:280px;padding:16px;display:none;flex-direction:column;gap:8px;background:#06102af7;border-left:1px solid #1e3a75}
+aside.open{display:flex}
+#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+#list button{flex-shrink:0;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#list .active{border-color:#22d3ee}
+#messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+#welcome{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#welcome button{border-radius:999px;padding:12px 26px}
+.msg{max-width:88%;padding:11px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;unicode-bidi:plaintext;background:rgba(8,20,52,.88);border:1px solid rgba(70,140,255,.3);align-self:flex-end}
+.msg.user{align-self:flex-start;background:rgba(20,80,190,.75)}
+#fileName{padding:0 18px;font-size:.8rem;color:#22d3ee}
+form{display:flex;gap:8px;padding:12px}
+form input[type=text]{flex:1;min-width:0;padding:13px 20px;border-radius:999px;border:1px solid rgba(70,140,255,.3);background:rgba(6,16,45,.85);color:#fff;outline:none;font-size:1rem}
+form input:focus{border-color:#22d3ee}
+form button{width:52px;height:52px;flex-shrink:0;border-radius:50%;padding:0;font-size:1.3rem}
+#send{background:linear-gradient(135deg,#22d3ee,#1e7bff)}
+</style>
 </head>
 <body>
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <div class="bg-orb orb-3"></div>
 
-  <div id="auth-screen" class="glass">
-    <div class="brand-logo">A</div>
-    <div class="badge">✨ مدعوم بـ Gemini AI</div>
-    <h1>A7MED.AI</h1>
-    <p class="subtitle">مساعدك الذكي السريع بواجهة عصرية — سجّل دخولك لحفظ كل محادثاتك تلقائياً.</p>
-    <button id="google-login-btn">المتابعة باستخدام Google</button>
-    <button id="popup-login-btn" type="button">تجربة الدخول بنافذة منبثقة (Popup)</button>
-    <div id="auth-status"></div>
-    <div class="features">
-      <span>⚡ ردود فورية</span>
-      <span>🔒 بياناتك محفوظة</span>
-      <span>🌙 تصميم مريح</span>
-    </div>
-  </div>
+<div id="auth">
+  <div class="logo big">A<b>7</b>MED</div>
+  <div class="sub">FRONT-END · BACK-END AI</div>
+  <p>سجّل دخولك علشان محادثاتك تتحفظ</p>
+  <button id="google">المتابعة باستخدام Google</button>
+  <p id="status"></p>
+</div>
 
-  <div id="app-screen">
-    <aside class="glass">
-      <button id="new-chat-btn">+ محادثة جديدة</button>
-      <div id="chat-list" class="chat-list"></div>
-      <button id="logout-btn" class="secondary">تسجيل الخروج</button>
-    </aside>
-    <main class="glass">
-      <header>
-        <div><strong>A7MED.AI</strong> <span id="user-email" class="muted" style="margin-right:8px"></span></div>
-        <button id="mobile-new-chat" class="secondary" style="padding:7px 12px">جديد</button>
-      </header>
-      <div id="messages"></div>
-      <form id="chat-form">
-        <input id="prompt-input" type="text" placeholder="اكتب رسالتك لـ A7MED.AI..." autocomplete="off" required />
-        <button type="submit">إرسال</button>
-      </form>
-    </main>
-  </div>
+<div id="app">
+  <aside id="side">
+    <button id="close">✕ إغلاق</button>
+    <div id="list"></div>
+    <small id="email"></small>
+    <button id="logout">تسجيل الخروج</button>
+  </aside>
+  <header>
+    <button id="menu" aria-label="القائمة">☰</button>
+    <div><div class="logo">A<b>7</b>MED</div><div class="sub">FRONT-END · BACK-END AI</div></div>
+    <button id="new">+ جديدة</button>
+  </header>
+  <div id="messages"></div>
+  <div id="fileName"></div>
+  <form id="form">
+    <button type="button" id="clip" aria-label="ارفع ملف">📎</button>
+    <input type="file" id="file" hidden accept="image/*,.pdf,.txt,.html,.css,.js,.jsx,.json,.md">
+    <input type="text" id="prompt" placeholder="اسأل في الكود… أو ارفع ملف" autocomplete="off">
+    <button id="send" aria-label="إرسال">➤</button>
+  </form>
+</div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import {
-      getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence,
-      signInWithRedirect, signInWithPopup, getRedirectResult, signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-    import {
-      getFirestore, collection, doc, addDoc, setDoc, getDocs, query, orderBy, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, setDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDuHwiCp1MMZ-L1mqirqmp0WWem0CNNhS0",
-      authDomain: "a7med-app-73ed0.firebaseapp.com",
-      projectId: "a7med-app-73ed0",
-      storageBucket: "a7med-app-73ed0.firebasestorage.app",
-      messagingSenderId: "27448427045",
-      appId: "1:27448427045:web:1fb382f6ad2af99a08f5cc"
-    };
+const app = initializeApp({
+  apiKey: "AIzaSyDuHwiCp1MMZ-L1mqirqmp0WWem0CNNhS0",
+  authDomain: "a7med-app-73ed0.firebaseapp.com",
+  projectId: "a7med-app-73ed0",
+  storageBucket: "a7med-app-73ed0.firebasestorage.app",
+  messagingSenderId: "27448427045",
+  appId: "1:27448427045:web:1fb382f6ad2af99a08f5cc"
+});
+const GEMINI_API_KEY = "AQ.Ab8RN6JixJYPF2Mc7mV8xxjPn5YMJ0T4YTm09mHU5uI58AnxVg";
+const GEMINI_MODEL = "gemini-2.5-flash";
 
-    const GEMINI_API_KEY = "AQ.Ab8RN6JixJYPF2Mc7mV8xxjPn5YMJ0T4YTm09mHU5uI58AnxVg";
-    const GEMINI_MODEL = "gemini-2.5-flash";
+const auth = getAuth(app), db = getFirestore(app), provider = new GoogleAuthProvider();
+const $ = id => document.getElementById(id);
+const chips = ["اعمل لي صفحة هبوط بـ HTML و CSS", "اشرح لي useEffect في React", "ازاي أعمل API بـ Node و Express؟", "Ezayak ya A7MED? 😎"];
+let user, chatId = null, history = [];
+const chatsCol = () => collection(db, "users", user.uid, "chats");
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const provider = new GoogleAuthProvider();
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+getRedirectResult(auth).catch(e => {
+  $("status").textContent = "تعذر الدخول: " + (e.code || e.message);
+});
 
-    const authScreen = document.getElementById("auth-screen");
-    const appScreen = document.getElementById("app-screen");
-    const authStatus = document.getElementById("auth-status");
-    const userEmailEl = document.getElementById("user-email");
-    const chatListEl = document.getElementById("chat-list");
-    const messagesEl = document.getElementById("messages");
-    const chatForm = document.getElementById("chat-form");
-    const promptInput = document.getElementById("prompt-input");
-
-    let currentUser = null;
-    let currentChatId = null;
-    let history = [];
-
-    function showAppForUser(user) {
-      currentUser = user;
-      authScreen.style.display = "none";
-      appScreen.style.display = "flex";
-      userEmailEl.textContent = user.email || user.displayName || "";
+$("google").onclick = async () => {
+  $("status").textContent = "";
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/cancelled-popup-request" || e.code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(auth, provider);
+    } else {
+      $("status").textContent = "تعذر الدخول: " + (e.code || e.message);
     }
+  }
+};
+$("logout").onclick = () => signOut(auth);
+$("menu").onclick = () => $("side").classList.add("open");
+$("close").onclick = () => $("side").classList.remove("open");
+$("new").onclick = newChat;
+$("clip").onclick = () => $("file").click();
+$("file").onchange = () => $("fileName").textContent = $("file").files[0]?.name || "";
 
-    async function initAuth() {
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-      } catch (err) {
-        authStatus.style.color = "#fca5a5";
-        authStatus.textContent = "تحذير التخزين: " + (err.code || err.message);
-      }
+onAuthStateChanged(auth, async u => {
+  user = u;
+  $("auth").style.display = u ? "none" : "flex";
+  $("app").style.display = u ? "flex" : "none";
+  $("side").classList.remove("open");
+  newChat();
+  $("list").innerHTML = "";
+  if (!u) return;
+  $("email").textContent = u.email;
+  try { await loadChats(); } catch (e) { alert("تعذر تحميل المحادثات: " + e.message); }
+});
 
-      try {
-        const res = await getRedirectResult(auth);
-        if (res?.user) {
-          showAppForUser(res.user);
-        }
-      } catch (err) {
-        authStatus.style.color = "#fca5a5";
-        authStatus.textContent = "تعذر الدخول: " + (err.code || err.message);
-      }
-    }
-
-    initAuth();
-
-    document.getElementById("google-login-btn").onclick = async () => {
-      authStatus.style.color = "#c7d4ff";
-      authStatus.textContent = "جاري التحويل إلى Google...";
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-        await signInWithRedirect(auth, provider);
-      } catch (err) {
-        authStatus.style.color = "#fca5a5";
-        authStatus.textContent = "تعذر الدخول: " + (err.code || err.message);
-      }
-    };
-
-    document.getElementById("popup-login-btn").onclick = async () => {
-      authStatus.style.color = "#c7d4ff";
-      authStatus.textContent = "جاري فتح نافذة Google...";
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-        const res = await signInWithPopup(auth, provider);
-        if (res?.user) showAppForUser(res.user);
-      } catch (err) {
-        authStatus.style.color = "#fca5a5";
-        authStatus.textContent = "فشل Popup: " + (err.code || err.message);
-      }
-    };
-
-    document.getElementById("logout-btn").onclick = () => signOut(auth);
-    document.getElementById("new-chat-btn").onclick = startNewChat;
-    document.getElementById("mobile-new-chat").onclick = startNewChat;
-
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        currentUser = null;
-        authScreen.style.display = "block";
-        appScreen.style.display = "none";
-        return;
-      }
-      showAppForUser(user);
-      try {
-        await loadChats();
-      } catch (err) {
-        authStatus.style.color = "#fca5a5";
-        authStatus.textContent = "تم الدخول لكن تعذر تحميل المحادثات: " + (err.code || err.message);
-      }
-    });
-
-    function startNewChat() {
-      currentChatId = null;
-      history = [];
-      messagesEl.innerHTML = "";
-      renderActiveChat();
-    }
-
-    function renderActiveChat() {
-      [...chatListEl.children].forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.id === currentChatId);
-      });
-    }
-
-    async function loadChats() {
-      chatListEl.innerHTML = "";
-      const q = query(collection(db, "users", currentUser.uid, "chats"), orderBy("updatedAt", "desc"));
-      const snap = await getDocs(q);
-      snap.forEach((docSnap) => {
-        const btn = document.createElement("button");
-        btn.className = "chat-item";
-        btn.dataset.id = docSnap.id;
-        btn.textContent = docSnap.data().title || "محادثة";
-        btn.onclick = () => openChat(docSnap.id);
-        chatListEl.appendChild(btn);
-      });
-      if (!currentChatId && snap.docs.length > 0) {
-        await openChat(snap.docs[0].id);
-      } else {
-        renderActiveChat();
-      }
-    }
-
-    async function openChat(chatId) {
-      currentChatId = chatId;
-      renderActiveChat();
-      messagesEl.innerHTML = "";
-      history = [];
-      const q = query(collection(db, "users", currentUser.uid, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
-      const snap = await getDocs(q);
-      snap.forEach((m) => {
-        const data = m.data();
-        appendMessage(data.role, data.text);
-        history.push({ role: data.role === "assistant" ? "model" : "user", parts: [{ text: data.text }] });
-      });
-    }
-
-    function appendMessage(role, text) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      return div;
-    }
-
-    async function askGemini(promptText) {
-      const contents = [...history, { role: "user", parts: [{ text: promptText }] }];
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents })
-        }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "فشل طلب Gemini");
-      return data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "مفيش رد.";
-    }
-
-    chatForm.onsubmit = async (e) => {
-      e.preventDefault();
-      const text = promptInput.value.trim();
-      if (!text || !currentUser) return;
-      promptInput.value = "";
-
-      if (!currentChatId) {
-        const chatRef = await addDoc(collection(db, "users", currentUser.uid, "chats"), {
-          title: text.slice(0, 32),
-          updatedAt: serverTimestamp()
-        });
-        currentChatId = chatRef.id;
-      }
-
-      appendMessage("user", text);
-      const msgsCol = collection(db, "users", currentUser.uid, "chats", currentChatId, "messages");
-      await addDoc(msgsCol, { role: "user", text, createdAt: serverTimestamp() });
-
-      const loadingBubble = appendMessage("assistant", "جاري التفكير...");
-      try {
-        const reply = await askGemini(text);
-        loadingBubble.textContent = reply;
-        await addDoc(msgsCol, { role: "assistant", text: reply, createdAt: serverTimestamp() });
-        await setDoc(doc(db, "users", currentUser.uid, "chats", currentChatId), { updatedAt: serverTimestamp() }, { merge: true });
-        history.push({ role: "user", parts: [{ text }] }, { role: "model", parts: [{ text: reply }] });
-        await loadChats();
-      } catch (err) {
-        loadingBubble.textContent = "خطأ: " + err.message;
-      }
-    };
-  </script>
+function newChat() {
+  chatId = null; history = [];
+  $("messages").innerHTML = '<div id="welcome"><div class="logo big">A<b>7</b>MED</div><p dir="ltr">HTML · CSS · JavaScript · React · Node.js</p><p>اسألني أو ارفع ملفاتك</p></div>';
+  for (const text of chips) {
+    const b = document.createElement("button");
+    b.textContent = text; b.dir = "auto";
+    b.onclick = () => { $("prompt").value = text; $("form").requestSubmit(); };
+    $("welcome").append(b);
+  }
+  markActive();
+}
+function markActive() {
+  for (const b of $("list").children) b.classList.toggle("active", b.dataset.id === chatId);
+}
+async function loadChats() {
+  const snap = await getDocs(query(chatsCol(), orderBy("updatedAt", "desc")));
+  $("list").innerHTML = "";
+  snap.forEach(d => {
+    const b = document.createElement("button");
+    b.textContent = d.data().title || "محادثة";
+    b.dataset.id = d.id;
+    b.onclick = () => openChat(d.id);
+    $("list").append(b);
+  });
+  markActive();
+}
+async function openChat(id) {
+  chatId = id; history = []; markActive();
+  $("side").classList.remove("open");
+  const snap = await getDocs(query(collection(chatsCol(), id, "messages"), orderBy("createdAt")));
+  if (chatId !== id) return;
+  $("messages").innerHTML = "";
+  const loaded = [];
+  snap.forEach(m => {
+    const { role, text } = m.data();
+    bubble(role, text);
+    loaded.push({ role: role === "assistant" ? "model" : "user", parts: [{ text }] });
+  });
+  history = loaded;
+}
+function bubble(role, text) {
+  $("welcome")?.remove();
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.textContent = text;
+  $("messages").append(d);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return d;
+}
+async function filePart(f) {
+  if (f.size > 10e6) throw new Error("الملف أكبر من 10 ميجا");
+  if (!f.type.startsWith("image/") && f.type !== "application/pdf")
+    return { text: `ملف ${f.name}:\n${await f.text()}` };
+  const data = await new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result.split(",")[1]);
+    r.onerror = no;
+    r.readAsDataURL(f);
+  });
+  return { inline_data: { mime_type: f.type, data } };
+}
+async function askGemini(contents) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+    body: JSON.stringify({ contents })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "فشل الطلب");
+  return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "مفيش رد.";
+}
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const f = $("file").files[0];
+  const text = $("prompt").value.trim();
+  if ((!text && !f) || !user || $("send").disabled) return;
+  $("send").disabled = true;
+  const shown = f ? `${text}\n📎 ${f.name}`.trim() : text;
+  let wait;
+  try {
+    const parts = [{ text: text || "اشرح الملف ده" }];
+    if (f) parts.push(await filePart(f));
+    if (!chatId) chatId = (await addDoc(chatsCol(), { title: shown.slice(0, 32), updatedAt: serverTimestamp() })).id;
+    const id = chatId, past = history;
+    const msgs = collection(chatsCol(), id, "messages");
+    $("prompt").value = ""; $("file").value = ""; $("fileName").textContent = "";
+    bubble("user", shown);
+    wait = bubble("assistant", "جاري التفكير...");
+    await addDoc(msgs, { role: "user", text: shown, createdAt: serverTimestamp() });
+    const reply = await askGemini([...past, { role: "user", parts }]);
+    wait.textContent = reply;
+    past.push({ role: "user", parts }, { role: "model", parts: [{ text: reply }] });
+    await addDoc(msgs, { role: "assistant", text: reply, createdAt: serverTimestamp() });
+    await setDoc(doc(chatsCol(), id), { updatedAt: serverTimestamp() }, { merge: true });
+    await loadChats();
+  } catch (err) {
+    (wait || bubble("assistant", "")).textContent = "خطأ: " + err.message;
+  } finally {
+    $("send").disabled = false;
+  }
+};
+</script>
 </body>
 </html>
